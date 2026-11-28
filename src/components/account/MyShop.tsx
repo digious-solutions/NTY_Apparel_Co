@@ -377,7 +377,7 @@ export function MyShop() {
             {/* ============================================================
           NEW: PREMIUM APPAREL SECTION (No locks, no logic)
           ============================================================ */}
-            <section className="border border-foreground/10 bg-card p-6 rounded-lg">
+            {/* <section className="border border-foreground/10 bg-card p-6 rounded-lg">
                 <div className="flex items-center gap-2 mb-5">
                     <ShoppingBag className="w-4 h-4" />
                     <h4 className="text-sm tracking-[0.2em] uppercase">Premium Apparel</h4>
@@ -419,7 +419,7 @@ export function MyShop() {
                         </div>
                     ))}
                 </div>
-            </section>
+            </section> */}
             {/* Status hero */}
             {/* <section
         className="relative overflow-hidden border p-8 rounded-lg"
