@@ -10,7 +10,11 @@ const SMTP_SECURE_RAW = (process.env.SMTP_SECURE || '').toLowerCase().trim();
 const SMTP_SECURE = ['true', '1', 'yes', 'ssl'].includes(SMTP_SECURE_RAW) && SMTP_PORT === 465;
 const SMTP_REQUIRES_TLS = ['starttls', 'tls'].includes(SMTP_SECURE_RAW) || (!SMTP_SECURE && SMTP_PORT === 587);
 const SMTP_USER = process.env.SMTP_USER || '';
-const SMTP_PASS = process.env.SMTP_PASS || '';
+// Office365/Outlook SMTP rejects the regular mailbox password when MFA is on
+// or modern authentication is enforced. Use a 16-char App Password instead.
+// Prefer SMTP_APP_PASSWORD, fall back to SMTP_PASS for backward compatibility.
+const SMTP_APP_PASSWORD = process.env.SMTP_APP_PASSWORD || '';
+const SMTP_PASS = SMTP_APP_PASSWORD || process.env.SMTP_PASS || '';
 const SMTP_FROM = process.env.SMTP_FROM || SMTP_USER || 'noreply@local.test';
 const SMTP_FROM_NAME = process.env.SMTP_FROM_NAME || 'NATTY';
 
@@ -27,11 +31,32 @@ const transporter = nodemailer.createTransport({
     rejectUnauthorized: false,
   },
   pool: true,
-  maxConnections: 5,
+  maxConnections: 100,
   maxMessages: 100,
   rateDelta: 1000,
   rateLimit: 5,
 });
+
+const smtpAuthRemediation = `
+🔐 SMTP AUTH FIX (Office365/Outlook):
+  1. If MFA/2FA is ON for sam@ntygear.com, you MUST use an App Password,
+     NOT the regular mailbox password.
+     Generate one at: https://account.microsoft.com/security → "App passwords"
+     (16 chars, e.g. wrqvwbtzklvpqpcv) and set it as SMTP_APP_PASSWORD / SMTP_PASS.
+  2. Make sure "SMTP AUTH" is enabled for the mailbox in the Microsoft 365 admin center
+     (Users → Active users → sam@ntygear.com → Mail → Email apps → SMTP AUTH = Enabled).
+  3. If the password was recently changed, update SMTP_PASS/SMTP_APP_PASSWORD in .env
+     and restart the backend server.
+`;
+
+const logSmtpAuthError = (error, context) => {
+  if (error && error.code === 'EAUTH') {
+    console.error(`❌ ${context}: SMTP authentication failed (535).`);
+    console.error(smtpAuthRemediation);
+  } else {
+    console.error(`❌ ${context}:`, error);
+  }
+};
 
 export const verifyEmailConnection = async () => {
   try {
@@ -39,7 +64,7 @@ export const verifyEmailConnection = async () => {
     console.log('✅ SMTP connected successfully!');
     return true;
   } catch (error) {
-    console.error('❌ SMTP connection failed:', error);
+    logSmtpAuthError(error, 'SMTP connection failed');
     return false;
   }
 };
@@ -59,7 +84,7 @@ export const sendEmail = async (to, template) => {
     console.log(`✅ Email sent to ${to}:`, info.messageId);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error('❌ Email send error:', error);
+    logSmtpAuthError(error, 'Email send error');
     throw error;
   }
 };
