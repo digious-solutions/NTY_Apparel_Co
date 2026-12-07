@@ -112,8 +112,8 @@ router.post('/apply', authenticateToken, async (req, res) => {
   try {
     const {
       user_id,
-      fullName,
-      email,
+      fullName: bodyFullName,
+      email: bodyEmail,
       socialHandle,
       phoneNumber,
       lift,
@@ -127,11 +127,11 @@ router.post('/apply', authenticateToken, async (req, res) => {
       consentConfirmed,
     } = req.body;
 
-    if (!fullName || !email || !socialHandle || !lift || !weightTier || !videoUrl) {
+    if (!socialHandle || !lift || !weightTier || !videoUrl) {
       return res.status(400).json({
         success: false,
         error: 'All required fields must be filled.',
-        required: ['fullName', 'email', 'socialHandle', 'lift', 'weightTier', 'videoUrl'],
+        required: ['socialHandle', 'lift', 'weightTier', 'videoUrl'],
       });
     }
 
@@ -198,12 +198,14 @@ router.post('/apply', authenticateToken, async (req, res) => {
     connection = await pool.getConnection();
     await connection.beginTransaction();
     transactionActive = true;
-    const [userCheck] = await connection.execute(
-      'SELECT id FROM users WHERE id = ? FOR UPDATE',
+
+    // Auto-populate email and fullName from the authenticated user's profile
+    const [userRows] = await connection.execute(
+      'SELECT id, name, email FROM users WHERE id = ? FOR UPDATE',
       [authenticatedUserId]
     );
-
-    if (userCheck.length === 0) {
+    const dbUser = userRows[0];
+    if (!dbUser) {
       await connection.rollback();
       transactionActive = false;
       return res.status(404).json({
@@ -212,7 +214,10 @@ router.post('/apply', authenticateToken, async (req, res) => {
       });
     }
 
-    const normalizedEmail = req.user.email.trim().toLowerCase();
+    const fullName = bodyFullName ? bodyFullName.trim() : dbUser.name;
+    const email = bodyEmail ? bodyEmail.trim().toLowerCase() : dbUser.email;
+
+    const normalizedEmail = email.trim().toLowerCase();
     const [existingApplications] = await connection.execute(
       `SELECT id, status
        FROM bench_club_applications

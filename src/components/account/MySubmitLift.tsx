@@ -258,9 +258,13 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
       return;
     }
 
-    const { fullName, email, socialHandle, lift, weightTier, videoFile, confirmVideo } = formData;
+    const { fullName: bodyFullName, email: bodyEmail, socialHandle, lift, weightTier, videoFile, confirmVideo } = formData;
 
-    if (!fullName.trim() || !email.trim() || !socialHandle.trim() || !lift || !weightTier || !videoFile || !confirmVideo) {
+    // ✅ Auto-populate fullName and email from the logged-in user's profile
+    const fullName = (bodyFullName || user?.name || '').trim();
+    const email = (bodyEmail || user?.email || '').trim().toLowerCase();
+
+    if (!fullName || !email || !socialHandle.trim() || !lift || !weightTier || !videoFile || !confirmVideo) {
       toast.error("Please fill in all required fields and upload your video.");
       return;
     }
@@ -563,7 +567,7 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
           </div>
 
           {/* Instagram / TikTok Handle */}
-          {/* <div>
+          <div>
             <label className="font-body text-[11px] font-medium text-[#0009] tracking-[2.2px] block mb-1.5">
               INSTAGRAM / TIKTOK HANDLE <span className="text-red-500">*</span>
             </label>
@@ -577,7 +581,7 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
               required
               disabled={loading}
             />
-          </div> */}
+          </div>
 
           {/* Phone Number */}
           {/* <div>

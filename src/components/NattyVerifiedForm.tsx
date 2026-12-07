@@ -232,9 +232,13 @@ const BenchClubForm = ({ onSuccess }: BenchClubFormProps) => {
       return;
     }
 
-    const { fullName, email, socialHandle, lift, weightTier, videoFile, confirmVideo } = formData;
+    const { fullName: bodyFullName, email: bodyEmail, socialHandle, lift, weightTier, videoFile, confirmVideo } = formData;
 
-    if (!fullName.trim() || !email.trim() || !socialHandle.trim() || !lift || !weightTier || !videoFile || !confirmVideo) {
+    // ✅ Auto-populate fullName and email from the logged-in user's profile
+    const fullName = (bodyFullName || user?.name || '').trim();
+    const email = (bodyEmail || user?.email || '').trim().toLowerCase();
+
+    if (!fullName || !email || !socialHandle.trim() || !lift || !weightTier || !videoFile || !confirmVideo) {
       toast.error("Please fill in all required fields and upload your video.");
       return;
     }
@@ -314,8 +318,8 @@ const BenchClubForm = ({ onSuccess }: BenchClubFormProps) => {
         },
         body: JSON.stringify({
           user_id: user.id,
-          fullName: fullName.trim(),
-          email: email.trim().toLowerCase(),
+          fullName,
+          email,
           socialHandle: socialHandle.trim(),
           phoneNumber: formData.phoneNumber || null,
           lift,
