@@ -128,12 +128,26 @@ router.post('/signup', async (req, res) => {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Insert user
-    const [result] = await pool.execute(
-      `INSERT INTO users (name, email, password_hash, role, created_at) 
-       VALUES (?, ?, ?, ?, NOW())`,
-      [name.trim(), email, hashedPassword, 'customer']
-    );
+    const connection = await pool.getConnection();
+    let result;
+    try {
+      await connection.beginTransaction();
+      [result] = await connection.execute(
+        `INSERT INTO users (name, email, password_hash, role, created_at)
+         VALUES (?, ?, ?, ?, NOW())`,
+        [name.trim(), email, hashedPassword, 'customer']
+      );
+      await connection.execute(
+        'INSERT INTO klaviyo_signup_queue (user_id) VALUES (?)',
+        [result.insertId]
+      );
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
 
     const userId = result && result.insertId ? result.insertId : null;
 

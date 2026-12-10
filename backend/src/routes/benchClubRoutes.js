@@ -4,6 +4,7 @@ import { pool } from '../db/index.js';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import { v2 as cloudinary } from 'cloudinary';
+import { enqueueKlaviyoApplication } from '../services/klaviyoService.js';
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-here';
@@ -260,6 +261,13 @@ router.post('/apply', authenticateToken, async (req, res) => {
         ageGroup === '18+' && mediaPermission,
       ]
     );
+    await enqueueKlaviyoApplication(connection, {
+      id: result.insertId,
+      full_name: fullName.trim().substring(0, 100),
+      email: email.trim().toLowerCase().substring(0, 100),
+      lift_type: normalizedLift === 'bench press' ? 'Bench Press' : 'Deadlift',
+      weight_tier: parsedWeightTier,
+    }, 'received');
     await connection.commit();
     transactionActive = false;
 
@@ -438,7 +446,7 @@ router.put('/applications/:id/approve', async (req, res) => {
     await connection.beginTransaction();
 
     const [apps] = await connection.execute(
-      'SELECT user_id, full_name, email, lift_type, weight_tier FROM bench_club_applications WHERE id = ? AND status = "pending"',
+      'SELECT id, user_id, full_name, email, lift_type, weight_tier FROM bench_club_applications WHERE id = ? AND status = "pending" FOR UPDATE',
       [id]
     );
 
@@ -465,6 +473,7 @@ router.put('/applications/:id/approve', async (req, res) => {
         ['approved', id]
       );
 
+      await enqueueKlaviyoApplication(connection, app, 'approved');
       await connection.commit();
 
       return res.json({
@@ -503,6 +512,7 @@ router.put('/applications/:id/approve', async (req, res) => {
         ['approved', id]
       );
 
+      await enqueueKlaviyoApplication(connection, app, 'approved');
       await connection.commit();
 
       const [memberResult] = await connection.execute(
@@ -536,6 +546,7 @@ router.put('/applications/:id/approve', async (req, res) => {
       ['approved', id]
     );
 
+    await enqueueKlaviyoApplication(connection, app, 'approved');
     await connection.commit();
 
     const [memberResult] = await connection.execute(
@@ -572,15 +583,22 @@ router.put('/applications/:id/approve', async (req, res) => {
 
 // ✅ Reject application (Admin)
 router.put('/applications/:id/reject', async (req, res) => {
+  let connection;
+  let transactionActive = false;
   try {
     const { id } = req.params;
 
-    const [apps] = await pool.execute(
-      'SELECT id, user_id, weight_tier, lift_type FROM bench_club_applications WHERE id = ? AND status = "pending"',
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    transactionActive = true;
+    const [apps] = await connection.execute(
+      'SELECT id, user_id, full_name, email, weight_tier, lift_type FROM bench_club_applications WHERE id = ? AND status = "pending" FOR UPDATE',
       [id]
     );
 
     if (!apps.length) {
+      await connection.rollback();
+      transactionActive = false;
       return res.status(404).json({
         success: false,
         error: 'Application not found or already processed.',
@@ -589,19 +607,21 @@ router.put('/applications/:id/reject', async (req, res) => {
 
     const app = apps[0];
 
-    const [existingMember] = await pool.execute(
+    const [existingMember] = await connection.execute(
       'SELECT id FROM bench_club_members WHERE user_id = ? AND weight_tier = ? AND lift_type = ?',
       [app.user_id, app.weight_tier, app.lift_type]
     );
 
     if (existingMember.length > 0) {
+      await connection.rollback();
+      transactionActive = false;
       return res.status(400).json({
         success: false,
         error: `User already has ${app.weight_tier} lb ${app.lift_type} tier. Cannot reject.`,
       });
     }
 
-    const [result] = await pool.execute(
+    const [result] = await connection.execute(
       'UPDATE bench_club_applications SET status = ?, updated_at = NOW() WHERE id = ?',
       ['rejected', id]
     );
@@ -610,17 +630,24 @@ router.put('/applications/:id/reject', async (req, res) => {
       throw new Error('Application not found or already processed');
     }
 
+    await enqueueKlaviyoApplication(connection, app, 'rejected');
+    await connection.commit();
+    transactionActive = false;
+
     res.json({
       success: true,
       message: 'Application rejected successfully.',
     });
 
   } catch (error) {
+    if (connection && transactionActive) await connection.rollback();
     console.error('Reject error:', error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to reject application.',
     });
+  } finally {
+    connection?.release();
   }
 });
 

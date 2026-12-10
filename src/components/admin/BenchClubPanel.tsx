@@ -122,35 +122,6 @@ export function BenchClubPanel() {
     return () => clearInterval(interval);
   }, [filter]);
 
-  // ✅ Send Email Function
-  const sendStatusEmail = async (email: string, name: string, status: string, tier: number, liftType: string, memberNumber?: number) => {
-    try {
-      const response = await fetch(`${API_URL}/api/email/bench-club-status`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          name: name.split(" ")[0] || name,
-          tier,
-          liftType,
-          status,
-          memberNumber: memberNumber || null,
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        console.error("Email send failed:", error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error("Email send error:", error);
-      return false;
-    }
-  };
-
   const approve = async (a: App) => {
     setBusy(a.id);
     try {
@@ -176,9 +147,6 @@ export function BenchClubPanel() {
         toast.success(`${a.name} added to ${a.weight_tier} Club! Member #${String(memberNumber).padStart(4, '0')}`);
       }
 
-      // ✅ Send approval email
-      await sendStatusEmail(a.email, a.name, 'approved', a.weight_tier, a.lift_type, memberNumber);
-
       await loadData(false);
     } catch (e: any) {
       toast.error(e.message || "Approval failed");
@@ -201,9 +169,6 @@ export function BenchClubPanel() {
       }
 
       toast.success("Application rejected.");
-
-      // ✅ Send rejection email
-      await sendStatusEmail(a.email, a.name, 'rejected', a.weight_tier, a.lift_type);
 
       await loadData(false);
     } catch (e: any) {

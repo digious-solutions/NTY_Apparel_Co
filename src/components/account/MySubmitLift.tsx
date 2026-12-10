@@ -378,22 +378,6 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
       setSubmitted(true);
       toast.success("Application submitted successfully!");
 
-      // 3. Send confirmation email (background)
-      try {
-        await fetch(`${API_URL}/api/email/bench-club-received`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: email.trim().toLowerCase(),
-            name: fullName.trim().split(" ")[0],
-            tier: weightTier,
-            liftType: formData.lift,
-          }),
-        });
-      } catch (emailError) {
-        console.error("Email send failed:", emailError);
-      }
-
       onSuccess?.();
 
     } catch (error) {
@@ -532,7 +516,7 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Full Name */}
-            {/* <div>
+            <div>
               <label className="font-body text-[11px] font-medium text-[#0009] tracking-[2.2px] block mb-1.5">
                 FULL NAME <span className="text-red-500">*</span>
               </label>
@@ -546,10 +530,10 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
                 required
                 disabled={loading}
               />
-            </div> */}
+            </div>
 
             {/* Email */}
-            {/* <div>
+            <div>
               <label className="font-body text-[11px] font-medium text-[#0009] tracking-[2.2px] block mb-1.5">
                 EMAIL <span className="text-red-500">*</span>
               </label>
@@ -563,7 +547,7 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
                 required
                 disabled={loading}
               />
-            </div> */}
+            </div>
           </div>
 
           {/* Instagram / TikTok Handle */}
@@ -584,7 +568,7 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
           </div>
 
           {/* Phone Number */}
-          {/* <div>
+          <div>
             <label className="font-body text-[11px] font-medium text-[#0009] tracking-[2.2px] block mb-1.5">
               PHONE NUMBER
             </label>
@@ -600,10 +584,10 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
             <p className="font-body text-xs text-gray-500 mt-1.5 leading-relaxed">
               Optional — highly recommended for exclusive text-only discounts, drops, and Natty Verified updates.
             </p>
-          </div> */}
+          </div>
 
           {/* ✅ ADDITION 1 — Country */}
-          {/* <div>
+          <div>
             <label className="font-body text-[11px] font-medium text-[#0009] tracking-[2.2px] block mb-1.5">
               COUNTRY <span className="text-red-500">*</span>
             </label>
@@ -620,7 +604,7 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
-          </div> */}
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Lift */}
@@ -686,7 +670,7 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
           )}
 
           {/* ✅ ADDITION 3 — Age Verification */}
-          {/* <div>
+          <div>
             <label className="font-body text-[11px] font-medium text-[#0009] tracking-[2.2px] block mb-1.5">
               AGE VERIFICATION <span className="text-red-500">*</span>
             </label>
@@ -758,7 +742,7 @@ const MySubmitLift = ({ onSuccess }: BenchClubFormProps) => {
                 </p>
               </motion.div>
             )}
-          </div> */}
+          </div>
 
           {/* Video Upload */}
           <div>
