@@ -52,33 +52,6 @@ const Auth = () => {
     }
   }, [user, authLoading, navigate, redirecting]);
 
-  // ✅ Send Welcome Email
-  const sendWelcomeEmail = async (email: string, name: string) => {
-    try {
-      const response = await fetch(`${API_URL}/api/email/welcome`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email.toLowerCase().trim(),
-          name: name.trim().split(" ")[0] || name,
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        console.error("Welcome email send failed:", error);
-        return false;
-      }
-
-      console.log("✅ Welcome email sent to:", email);
-      return true;
-    } catch (error) {
-      console.error("Welcome email error:", error);
-      return false;
-    }
-  };
-
-
   // ✅ Handle Sign In / Sign Up
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,10 +115,6 @@ const Auth = () => {
     try {
       if (mode === "signup") {
         await signUp(name, email, password);
-
-        // ✅ Send welcome email after successful signup
-        await sendWelcomeEmail(email, name);
-        toast.success("Welcome! Please check your email.");
 
       } else {
         await signIn(email, password);

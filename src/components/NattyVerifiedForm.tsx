@@ -346,22 +346,6 @@ const BenchClubForm = ({ onSuccess }: BenchClubFormProps) => {
       setSubmitted(true);
       toast.success("Application submitted successfully!");
 
-      // 3. Send confirmation email (background)
-      try {
-        await fetch(`${API_URL}/api/email/bench-club-received`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: email.trim().toLowerCase(),
-            name: fullName.trim().split(" ")[0],
-            tier: weightTier,
-            liftType: formData.lift,
-          }),
-        });
-      } catch (emailError) {
-        console.error("Email send failed:", emailError);
-      }
-
       onSuccess?.();
 
     } catch (error) {

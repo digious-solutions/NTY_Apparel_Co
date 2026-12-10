@@ -42,26 +42,6 @@ const NattyVerifiedAuthDialog = ({ open, onOpenChange }: NattyVerifiedAuthDialog
   const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
 
-  const sendWelcomeEmail = async () => {
-    try {
-      const response = await fetch(`${API_URL}/api/email/welcome`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email.toLowerCase().trim(),
-          name: name.trim().split(" ")[0] || name.trim(),
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        console.error("Welcome email send failed:", error);
-      }
-    } catch (error) {
-      console.error("Welcome email error:", error);
-    }
-  };
-
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (loading) return;
@@ -80,7 +60,6 @@ const NattyVerifiedAuthDialog = ({ open, onOpenChange }: NattyVerifiedAuthDialog
     try {
       if (mode === "signup") {
         await signUp(name.trim(), email.trim(), password);
-        await sendWelcomeEmail();
       } else {
         await signIn(email.trim(), password);
       }
